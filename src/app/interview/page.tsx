@@ -10,7 +10,7 @@ import { computeSpeechMetrics, type SpeechMetrics } from "@/lib/metrics";
 import { isUnlocked, logSession, updateState, useAppState, useHydrated } from "@/lib/progress";
 import { pickInterviewSet, type Question } from "@/lib/questions";
 import { Recognizer } from "@/lib/speech";
-import { speak, stopSpeaking } from "@/lib/tts";
+import { preloadSpeech, speak, stopSpeaking } from "@/lib/tts";
 import { loadLandmarkers, measureBrightness, VisionTracker, type FrameSample } from "@/lib/vision";
 import type { FeedbackResult } from "@/app/api/feedback/route";
 import type { FollowUpResult } from "@/app/api/followup/route";
@@ -210,6 +210,8 @@ export default function InterviewPage() {
     }
 
     const set = pickInterviewSet(s.job, Date.now());
+    // 질문 음성을 미리 받아 질문 사이 대기를 없앤다
+    set.forEach((q) => preloadSpeech(q.text, settingsRef.current.ttsRate));
     const collected: Answer[] = [];
     const queue: { q: Question | { text: string; hints: string[] }; followOf?: number }[] = [
       { q: set[0] },

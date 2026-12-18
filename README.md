@@ -32,6 +32,7 @@ Chrome 또는 Edge에서 http://localhost:3000 을 여세요 (음성 인식은 �
 - `src/lib/speech.ts` — 브라우저 음성 인식 (Web Speech API, ko-KR)
 - `src/lib/metrics.ts` — 말 속도(음절/분), 군말, 즉시 피드백
 - `src/app/api/*` — AI Gateway로 Claude 호출 (`star`, `polish`, `feedback`, `followup`). 키가 없거나 실패하면 규칙 기반 응답
+- `src/app/api/tts` — AI 면접관 목소리 (AI Gateway 음성 합성, 기본 ElevenLabs multilingual v2). 실패하면 브라우저 기본 음성. 같은 질문은 CDN 캐시
 - `src/lib/progress.ts` — 진행 상황·설정을 localStorage에 저장 (계정·DB 없음)
 
 ## 알려진 한계 (다음 작업)
