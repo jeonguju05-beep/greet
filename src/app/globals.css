@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf8f4;
+  --color-card: #ffffff;
+  --color-ink: #1f2a2a;
+  --color-muted: #5f6b6a;
+  --color-line: #e5e1d8;
+  --color-brand: #2f7d6d;
+  --color-brand-deep: #235f53;
+  --color-brand-soft: #e5f1ed;
+  --color-sun: #f2b544;
+  --color-sun-soft: #fdf3dd;
+  --color-rose: #c4574a;
+  --color-rose-soft: #f9e6e3;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@keyframes breathe {
+  0% { transform: scale(0.6); }
+  33% { transform: scale(1); }
+  55% { transform: scale(1); }
+  100% { transform: scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
