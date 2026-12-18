@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RecordPanel } from "@/components/RecordPanel";
+import { SamplePeek } from "@/components/SampleReading";
 import { Button, Card, Chip, LinkButton, Notice, PageShell } from "@/components/ui";
 import { isUnlocked, logSession, saveNote, STAGE2_GOAL, updateState, useAppState } from "@/lib/progress";
 import { findQuestion, questionsFor, type Question } from "@/lib/questions";
@@ -14,7 +15,9 @@ type SpeakMode = "look" | "hide";
 export default function BuilderPage() {
   const s = useAppState();
   const questions = questionsFor(s.job);
-  const [qid, setQid] = useState(questions[0].id);
+  // 저장된 직무를 읽기 전에 첫 질문이 고정되지 않도록, 고르기 전엔 목록의 첫 질문을 쓴다
+  const [picked, setQid] = useState<string | null>(null);
+  const qid = picked ?? questions[0].id;
   const question = findQuestion(qid) ?? questions[0];
   const [keywords, setKeywords] = useState(["", "", ""]);
   const [star, setStar] = useState<StarResult | null>(null);
@@ -111,6 +114,19 @@ export default function BuilderPage() {
             질문 듣기
           </Button>
         </Card>
+
+        <SamplePeek
+          key={question.id}
+          id={question.id}
+          question={question.text}
+          rate={s.settings.ttsRate}
+          onUse={(text) => {
+            setAnswer(text);
+            setStar(null);
+            setPolish(null);
+            setSaved(false);
+          }}
+        />
 
         <Card>
           <p className="text-sm font-semibold text-muted">② 떠오르는 키워드 3개</p>

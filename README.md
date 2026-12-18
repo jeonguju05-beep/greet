@@ -17,7 +17,7 @@ Chrome 또는 Edge에서 http://localhost:3000 을 여세요 (음성 인식은 �
 | 단계 | 화면 | 내용 |
 | --- | --- | --- |
 | 온보딩 | `/onboarding` | 질문 5개로 말하기 부담 진단 → 시작 단계 추천, 부담이 크면 느린 모드 자동 켜기 |
-| 1단계 스피킹 코치 | `/coach` | 1분 호흡, 소리 내어 읽기, 한 문장 말하기, 30초 답변 (3회 성공 시 2단계 열림) |
+| 1단계 스피킹 코치 | `/coach` | 1분 호흡, 소리 내어 읽기, 예상 답안 읽기(한 문장씩 → 전체 → 가리고 말하기, 놓친 낱말 표시), 한 문장 말하기, 30초 답변 (3회 성공 시 2단계 열림) |
 | 2단계 답변 빌더 | `/builder` | 키워드 3개 → STAR 답변 뼈대, 면접 표현 다듬기, 보며/가리고 말하기, 답변 노트 (3개 저장 시 3단계 열림) |
 | 3단계 모의면접 검사 | `/interview` | 카메라 적응 20초 → AI 면접관 질문 3개 + 꼬리질문 1개 → 태도 판정(시선·표정·자세·제스처·말 습관), 장면 다시보기, 답변 피드백 |
 | 설정 | `/settings` | 생각할 시간, 면접관 말 속도, 느린 모드, 판정에서 뺄 항목, 직무, 기록 삭제 |
@@ -32,6 +32,7 @@ Chrome 또는 Edge에서 http://localhost:3000 을 여세요 (음성 인식은 �
 - `src/lib/speech.ts` — 브라우저 음성 인식 (Web Speech API, ko-KR)
 - `src/lib/metrics.ts` — 말 속도(음절/분), 군말, 즉시 피드백
 - `src/app/api/*` — AI Gateway로 Claude 호출 (`star`, `polish`, `feedback`, `followup`). 키가 없거나 실패하면 규칙 기반 응답
+- `src/lib/samples.ts`, `src/app/api/sample` — 질문 60개의 예상 답안(미리 작성), "다른 예시 보기"는 AI가 새로 작성
 - `src/app/api/tts` — AI 면접관 목소리 (AI Gateway 음성 합성, 기본 ElevenLabs multilingual v2). 실패하면 브라우저 기본 음성. 같은 질문은 CDN 캐시
 - `src/lib/progress.ts` — 진행 상황·설정을 localStorage에 저장 (계정·DB 없음)
 

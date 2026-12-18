@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { RecordPanel } from "@/components/RecordPanel";
+import { SampleReading } from "@/components/SampleReading";
 import { Button, Card, Chip, LinkButton, PageShell } from "@/components/ui";
 import { readAccuracy } from "@/lib/metrics";
 import { logSession, STAGE1_GOAL, updateState, useAppState } from "@/lib/progress";
 import { ONE_SENTENCE, READ_ALOUD, THIRTY_SECONDS } from "@/lib/questions";
 import { speak } from "@/lib/tts";
 
-type Tab = "breath" | "read" | "one" | "thirty";
+type Tab = "breath" | "read" | "sample" | "one" | "thirty";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "breath", label: "1분 호흡" },
   { id: "read", label: "소리 내어 읽기" },
+  { id: "sample", label: "예상 답안 읽기" },
   { id: "one", label: "한 문장 말하기" },
   { id: "thirty", label: "30초 답변" },
 ];
@@ -41,6 +43,7 @@ export default function CoachPage() {
 
       {tab === "breath" && <Breathing onNext={() => setTab("read")} />}
       {tab === "read" && <ReadAloud slowMode={s.settings.slowMode} rate={s.settings.ttsRate} />}
+      {tab === "sample" && <SampleReading job={s.job} slowMode={s.settings.slowMode} rate={s.settings.ttsRate} />}
       {tab === "one" && <OneSentence slowMode={s.settings.slowMode} rate={s.settings.ttsRate} />}
       {tab === "thirty" && <Thirty slowMode={s.settings.slowMode} wins={s.stage1Wins} rate={s.settings.ttsRate} />}
     </PageShell>
