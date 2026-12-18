@@ -14,11 +14,12 @@ type SpeakMode = "look" | "hide";
 
 export default function BuilderPage() {
   const s = useAppState();
-  const questions = questionsFor(s.job);
+  const extra = s.profile?.questions ?? [];
+  const questions = questionsFor(s.job, extra);
   // 저장된 직무를 읽기 전에 첫 질문이 고정되지 않도록, 고르기 전엔 목록의 첫 질문을 쓴다
   const [picked, setQid] = useState<string | null>(null);
   const qid = picked ?? questions[0].id;
-  const question = findQuestion(qid) ?? questions[0];
+  const question = findQuestion(qid, extra) ?? questions[0];
   const [keywords, setKeywords] = useState(["", "", ""]);
   const [star, setStar] = useState<StarResult | null>(null);
   const [answer, setAnswer] = useState("");
@@ -97,7 +98,7 @@ export default function BuilderPage() {
             <select
               value={qid}
               onChange={(e) => {
-                const q = findQuestion(e.target.value);
+                const q = findQuestion(e.target.value, extra);
                 if (q) loadQuestion(q);
               }}
               className="mt-2 block w-full rounded-xl border border-line bg-white px-3 py-3 text-lg font-semibold"
@@ -105,6 +106,7 @@ export default function BuilderPage() {
               {questions.map((q) => (
                 <option key={q.id} value={q.id}>
                   {s.notes.some((n) => n.questionId === q.id) ? "✓ " : ""}
+                  {q.basis ? "[이력서] " : ""}
                   {q.text}
                 </option>
               ))}
@@ -117,6 +119,7 @@ export default function BuilderPage() {
 
         <SamplePeek
           key={question.id}
+          name={s.profile?.name}
           id={question.id}
           question={question.text}
           rate={s.settings.ttsRate}
@@ -312,7 +315,7 @@ export default function BuilderPage() {
                       <Button
                         variant="soft"
                         onClick={() => {
-                          const q = findQuestion(n.questionId);
+                          const q = findQuestion(n.questionId, extra);
                           if (q) loadQuestion(q);
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }}

@@ -12,10 +12,12 @@
     "@mediapipe/tasks-vision": "^1.4.0",
     "@vercel/functions": "^4.0.4",
     "ai": "^7.1.14",
+    "mammoth": "^1.13.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

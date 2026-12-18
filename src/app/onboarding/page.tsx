@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ResumeUpload } from "@/components/ResumeUpload";
 import { Button, Card, PageShell } from "@/components/ui";
 import { updateState, type Stage } from "@/lib/progress";
 import { JOB_LABEL, type Job } from "@/lib/questions";
+import type { ResumeProfile } from "@/lib/resume";
 
 const SCALE = ["전혀 아니에요", "조금 그래요", "꽤 그래요", "아주 그래요"];
 
@@ -28,8 +30,11 @@ export default function Onboarding() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [experience, setExperience] = useState<number | null>(null);
   const [job, setJob] = useState<Job | null>(null);
+  // 1) 이력서 먼저 (건너뛸 수 있음) → 2) 1분 진단. 이력서가 있으면 직무 질문은 묻지 않는다
+  const [resumeStep, setResumeStep] = useState(true);
+  const [profile, setProfile] = useState<ResumeProfile | null>(null);
 
-  const total = QUESTIONS.length + 2;
+  const total = QUESTIONS.length + (profile ? 1 : 2);
   const anxiety = Math.round((answers.reduce((a, b) => a + b, 0) / (QUESTIONS.length * 3)) * 100);
   const stage: Stage =
     anxiety >= 55 ? 1 : (experience ?? 0) >= 2 && (answers[1] ?? 3) <= 1 ? 3 : anxiety >= 30 ? 1 : 2;
@@ -39,12 +44,31 @@ export default function Onboarding() {
       ...s,
       onboarded: true,
       anxiety,
-      job: job ?? "common",
+      job: profile?.job ?? job ?? "common",
+      profile: profile ?? s.profile,
       startStage: stage,
       settings: { ...s.settings, slowMode: s.settings.slowMode || anxiety >= 80 },
     }));
     router.push("/");
   };
+
+  if (resumeStep) {
+    return (
+      <PageShell title="이력서부터 올려볼까요?" subtitle="내 경험과 직무에 맞춘 면접 질문으로 연습할 수 있어요." back="/">
+        <ResumeUpload
+          doneLabel="좋아요, 다음으로"
+          onDone={(p) => {
+            setProfile(p);
+            setResumeStep(false);
+          }}
+        />
+        <Button variant="ghost" className="mt-3" onClick={() => setResumeStep(false)}>
+          이력서 없이 시작할게요
+        </Button>
+        <p className="mt-1 px-4 text-sm text-muted">나중에 홈 화면에서 언제든 올릴 수 있어요.</p>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell title="1분 진단" subtitle="정답은 없어요. 지금 내 마음에 가까운 걸 골라주세요." back="/">
@@ -100,7 +124,7 @@ export default function Onboarding() {
         </Card>
       )}
 
-      {step === QUESTIONS.length + 1 && (
+      {step === QUESTIONS.length + 1 && !profile && (
         <Card>
           <p className="text-sm font-semibold text-muted">
             {step + 1} / {total}
@@ -129,6 +153,11 @@ export default function Onboarding() {
           <h2 className="text-xl font-bold">
             <span className="text-brand">{STAGE_TEXT[stage].name}</span>부터 시작해요
           </h2>
+          {profile && (
+            <p className="mt-2 font-semibold text-brand-deep">
+              {profile.jobTitle} 맞춤 질문 {profile.questions.length}개를 준비했어요.
+            </p>
+          )}
           <p className="mt-2 leading-relaxed text-muted">{STAGE_TEXT[stage].why}</p>
           {(answers[2] ?? 0) >= 2 && (
             <p className="mt-3 leading-relaxed text-muted">

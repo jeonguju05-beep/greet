@@ -14,6 +14,8 @@ export type Question = {
   job: Job;
   /** 막혔을 때 보여줄 힌트 키워드 */
   hints: string[];
+  /** 이력서 맞춤 질문이면 왜 묻는지 */
+  basis?: string;
 };
 
 const q = (id: string, job: Job, text: string, hints: string[]): Question => ({
@@ -93,21 +95,26 @@ export const JOB_QUESTIONS: Question[] = [
 
 export const ALL_QUESTIONS = [...COMMON_QUESTIONS, ...JOB_QUESTIONS];
 
-export function questionsFor(job: Job): Question[] {
-  if (job === "common") return COMMON_QUESTIONS;
-  return [...JOB_QUESTIONS.filter((x) => x.job === job), ...COMMON_QUESTIONS];
+/** 직무별 질문 목록. 이력서 맞춤 질문(extra)이 있으면 맨 앞에 둔다 */
+export function questionsFor(job: Job, extra: Question[] = []): Question[] {
+  if (job === "common") return [...extra, ...COMMON_QUESTIONS];
+  return [...extra, ...JOB_QUESTIONS.filter((x) => x.job === job), ...COMMON_QUESTIONS];
 }
 
-export function findQuestion(id: string): Question | undefined {
-  return ALL_QUESTIONS.find((x) => x.id === id);
+export function findQuestion(id: string, extra: Question[] = []): Question | undefined {
+  return extra.find((x) => x.id === id) ?? ALL_QUESTIONS.find((x) => x.id === id);
 }
 
-/** 모의면접 한 세션의 질문 3개: 자기소개 + 직무 1 + 인성 1 */
-export function pickInterviewSet(job: Job, seed = Date.now()): Question[] {
+/** 모의면접 한 세션의 질문 3개: 자기소개 + (이력서 맞춤 또는 직무) 1 + (직무 또는 인성) 1 */
+export function pickInterviewSet(job: Job, seed = Date.now(), extra: Question[] = []): Question[] {
   const pick = <T,>(arr: T[], n: number) => arr[Math.abs(n) % arr.length];
   const intro = COMMON_QUESTIONS[0];
   const pool = COMMON_QUESTIONS.slice(1, 19);
   const jobPool = job === "common" ? pool : JOB_QUESTIONS.filter((x) => x.job === job);
+  if (extra.length > 0) {
+    // 이력서가 있으면: 이력서 맞춤 질문 + 직무(없으면 인성) 질문
+    return [intro, pick(extra, seed), pick(jobPool, Math.floor(seed / 7))];
+  }
   const second = pick(jobPool, seed);
   let third = pick(pool, Math.floor(seed / 7));
   if (third.id === second.id) third = pick(pool, Math.floor(seed / 7) + 1);

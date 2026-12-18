@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { AttitudeKey, Grade } from "./attitude-types";
 import type { Job } from "./questions";
+import type { ResumeProfile } from "./resume";
 
 export type Stage = 1 | 2 | 3;
 
@@ -49,6 +50,8 @@ export type AppState = {
   /** 연습한 날짜 (YYYY-MM-DD, 로컬) */
   practiceDays: string[];
   settings: Settings;
+  /** 이력서 분석 결과 (없으면 null) */
+  profile: ResumeProfile | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -69,6 +72,7 @@ const DEFAULT_STATE: AppState = {
   sessions: [],
   practiceDays: [],
   settings: DEFAULT_SETTINGS,
+  profile: null,
 };
 
 export const STAGE1_GOAL = 3;

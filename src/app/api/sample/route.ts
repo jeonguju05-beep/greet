@@ -10,7 +10,7 @@ import { SAMPLE_ANSWERS } from "@/lib/samples";
  */
 
 const Query = z.object({
-  id: z.string().max(10).default(""),
+  id: z.string().max(40).default(""),
   q: z.string().trim().min(1).max(300),
   variant: z.coerce.number().int().min(0).max(5).default(0),
 });
@@ -23,6 +23,13 @@ export type SampleResult = { answer: string; source: "preset" | "ai" | "local" }
 
 const GENERIC =
   "제 생각을 먼저 말씀드리겠습니다. 저는 비슷한 상황에서 먼저 문제를 정확히 파악하고, 할 수 있는 일부터 차근차근 실천했습니다. 그 결과 좋은 결과를 얻었고, 그 경험에서 꾸준함의 중요성을 배웠습니다.";
+
+/** AI 없이: 질문에 이력서 경험("…")이 들어 있으면 그 경험으로 틀을 채운다 */
+function localSample(q: string): string {
+  const exp = q.match(/"([^"]{2,60})"/)?.[1];
+  if (!exp) return GENERIC;
+  return `제가 말씀드릴 경험은 ${exp}입니다. 저는 이 경험에서 맡은 역할을 끝까지 책임지고, 문제가 생기면 먼저 원인을 찾아 해결하려고 했습니다. 그 결과 함께한 사람들과 목표를 이룰 수 있었습니다. 이 경험으로 꾸준히 소통하며 일하는 것의 중요성을 배웠고, 입사 후에도 그렇게 일하겠습니다.`;
+}
 
 const cacheHeaders = { "cache-control": "public, max-age=3600, s-maxage=2592000" };
 
@@ -43,7 +50,7 @@ export async function GET(req: Request) {
   if (!aiAvailable()) {
     fallbackMetric("sample");
     return Response.json(
-      { answer: preset ?? GENERIC, source: "local" } satisfies SampleResult,
+      { answer: preset ?? localSample(q), source: "local" } satisfies SampleResult,
       { headers: { "cache-control": "no-store" } },
     );
   }
@@ -64,7 +71,7 @@ export async function GET(req: Request) {
   } catch {
     fallbackMetric("sample");
     return Response.json(
-      { answer: preset ?? GENERIC, source: "local" } satisfies SampleResult,
+      { answer: preset ?? localSample(q), source: "local" } satisfies SampleResult,
       { headers: { "cache-control": "no-store" } },
     );
   }

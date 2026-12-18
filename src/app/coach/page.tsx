@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import { RecordPanel } from "@/components/RecordPanel";
 import { SampleReading } from "@/components/SampleReading";
 import { Button, Card, Chip, LinkButton, PageShell } from "@/components/ui";
@@ -19,9 +19,25 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "thirty", label: "30초 답변" },
 ];
 
-export default function CoachPage() {
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
+
+/** /coach?tab=sample 처럼 특정 연습으로 바로 들어올 수 있다. 주소는 요청 때만 알 수 있어 Suspense 안에서 읽는다 */
+export default function CoachPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <Suspense fallback={<Coach initial="breath" />}>
+      <CoachFromUrl searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function CoachFromUrl({ searchParams }: { searchParams: SearchParams }) {
+  const t = use(searchParams).tab;
+  return <Coach initial={TABS.some((x) => x.id === t) ? (t as Tab) : "breath"} />;
+}
+
+function Coach({ initial }: { initial: Tab }) {
   const s = useAppState();
-  const [tab, setTab] = useState<Tab>("breath");
+  const [tab, setTab] = useState<Tab>(initial);
 
   return (
     <PageShell title="1단계 · 스피킹 코치" subtitle="몸을 풀고, 소리 내고, 한 문장씩 늘려가요.">
@@ -43,7 +59,13 @@ export default function CoachPage() {
 
       {tab === "breath" && <Breathing onNext={() => setTab("read")} />}
       {tab === "read" && <ReadAloud slowMode={s.settings.slowMode} rate={s.settings.ttsRate} />}
-      {tab === "sample" && <SampleReading job={s.job} slowMode={s.settings.slowMode} rate={s.settings.ttsRate} />}
+      {tab === "sample" && <SampleReading
+          job={s.job}
+          slowMode={s.settings.slowMode}
+          rate={s.settings.ttsRate}
+          extra={s.profile?.questions}
+          name={s.profile?.name}
+        />}
       {tab === "one" && <OneSentence slowMode={s.settings.slowMode} rate={s.settings.ttsRate} />}
       {tab === "thirty" && <Thirty slowMode={s.settings.slowMode} wins={s.stage1Wins} rate={s.settings.ttsRate} />}
     </PageShell>

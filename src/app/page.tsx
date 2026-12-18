@@ -91,6 +91,30 @@ export default function Home() {
         </LinkButton>
       </Card>
 
+      {hydrated && (
+        <Link href="/resume" className="mb-6 block rounded-3xl">
+          <Card className="flex items-center gap-4 hover:border-brand">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sun-soft text-xl" aria-hidden>
+              📄
+            </span>
+            <div className="min-w-0 flex-1">
+              {s.profile ? (
+                <>
+                  <p className="font-bold">{s.profile.jobTitle} 맞춤 질문 {s.profile.questions.length}개</p>
+                  <p className="text-sm text-muted">이력서로 만든 질문이 연습과 모의면접에 나와요</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-bold">이력서 올리고 맞춤 질문 받기</p>
+                  <p className="text-sm text-muted">내 경험과 직무에 맞춘 면접 질문으로 연습해요</p>
+                </>
+              )}
+            </div>
+            <span className="shrink-0 text-sm font-semibold text-brand">{s.profile ? "보기" : "올리기"}</span>
+          </Card>
+        </Link>
+      )}
+
       <ol className="space-y-3" aria-label="연습 단계">
         {STAGES.map((st) => {
           const open = isUnlocked(s, st.n);

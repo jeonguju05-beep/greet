@@ -4,25 +4,29 @@ import { useEffect, useState } from "react";
 import { RecordPanel } from "./RecordPanel";
 import { Button, Card, Chip, LinkButton, Notice } from "./ui";
 import { logSession } from "@/lib/progress";
-import { findQuestion, questionsFor, type Job } from "@/lib/questions";
+import { findQuestion, questionsFor, type Job, type Question } from "@/lib/questions";
+import { withName } from "@/lib/resume";
 import { missedWords, splitSentences } from "@/lib/samples";
 import { speak, stopSpeaking } from "@/lib/tts";
 import type { SampleResult } from "@/app/api/sample/route";
 
 type Mode = "sentence" | "whole" | "hidden";
 
-export function fetchSample(id: string, q: string, variant = 0): Promise<SampleResult> {
-  const qs = new URLSearchParams({ id, q, variant: String(variant) });
-  return fetch(`/api/sample?${qs}`).then((r) => {
+export function fetchSample(id: string, q: string, variant = 0, name?: string): Promise<SampleResult> {
+  // v: 예시 답안을 고치면 올려서 브라우저·CDN 캐시를 비운다
+  const qs = new URLSearchParams({ id, q, variant: String(variant), v: "2" });
+  return fetch(`/api/sample?${qs}`).then(async (r) => {
     if (!r.ok) throw new Error(String(r.status));
-    return r.json() as Promise<SampleResult>;
+    const s = (await r.json()) as SampleResult;
+    // 이름 자리(OOO)를 이력서에서 읽은 이름으로 바꾼다
+    return { ...s, answer: withName(s.answer, name) };
   });
 }
 
 /** 말한 내용에서 놓친 낱말을 보여준다 */
-function MissedFeedback({ target, said }: { target: string; said: string }) {
+function MissedFeedback({ target, said, name }: { target: string; said: string; name?: string }) {
   if (!said) return null;
-  const missed = missedWords(target, said);
+  const missed = missedWords(target, said, name);
   const total = target.split(/\s+/).filter(Boolean).length;
   if (missed.length === 0) {
     return <p className="rounded-2xl bg-brand-soft p-4 font-semibold text-brand-deep">빠진 낱말 없이 끝까지 읽었어요.</p>;
@@ -45,12 +49,25 @@ function MissedFeedback({ target, said }: { target: string; said: string }) {
   );
 }
 
-export function SampleReading({ job, slowMode, rate }: { job: Job; slowMode: boolean; rate: number }) {
-  const questions = questionsFor(job);
+export function SampleReading({
+  job,
+  slowMode,
+  rate,
+  extra = [],
+  name,
+}: {
+  job: Job;
+  slowMode: boolean;
+  rate: number;
+  /** 이력서 맞춤 질문 */
+  extra?: Question[];
+  name?: string;
+}) {
+  const questions = questionsFor(job, extra);
   // 저장된 직무를 읽기 전에 첫 질문이 고정되지 않도록, 고르기 전엔 목록의 첫 질문을 쓴다
   const [picked, setQid] = useState<string | null>(null);
   const qid = picked ?? questions[0].id;
-  const question = findQuestion(qid) ?? questions[0];
+  const question = findQuestion(qid, extra) ?? questions[0];
   const [variant, setVariant] = useState(0);
 
   return (
@@ -68,7 +85,7 @@ export function SampleReading({ job, slowMode, rate }: { job: Job; slowMode: boo
         >
           {questions.map((q) => (
             <option key={q.id} value={q.id}>
-              {q.text}
+              {`${q.basis ? "[이력서] " : ""}${q.text}`}
             </option>
           ))}
         </select>
@@ -76,8 +93,10 @@ export function SampleReading({ job, slowMode, rate }: { job: Job; slowMode: boo
       <Button variant="ghost" className="mt-2" onClick={() => speak(question.text, rate)}>
         질문 듣기
       </Button>
+      {question.basis && <p className="mt-1 text-sm text-muted">이력서 맞춤 질문 · {question.basis}</p>}
       <SampleBody
         key={`${qid}-${variant}`}
+        name={name}
         id={question.id}
         question={question.text}
         variant={variant}
@@ -96,6 +115,7 @@ function SampleBody({
   onNextVariant,
   slowMode,
   rate,
+  name,
 }: {
   id: string;
   question: string;
@@ -103,7 +123,10 @@ function SampleBody({
   onNextVariant: () => void;
   slowMode: boolean;
   rate: number;
+  name?: string;
 }) {
+  // 읽어줄 때는 OOO 대신 자연스러운 말로
+  const say = (t: string) => speak(withName(t, name, true), rate);
   const [sample, setSample] = useState<SampleResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<Mode>("sentence");
@@ -112,13 +135,13 @@ function SampleBody({
 
   useEffect(() => {
     let alive = true;
-    fetchSample(id, question, variant)
+    fetchSample(id, question, variant, name)
       .then((s) => alive && setSample(s))
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, [id, question, variant]);
+  }, [id, question, variant, name]);
 
   if (failed) return <Notice tone="warn">예상 답안을 불러오지 못했어요. 잠시 뒤 다시 시도해주세요.</Notice>;
   if (!sample) return <p className="mt-4 text-muted">예상 답안을 준비하고 있어요…</p>;
@@ -134,7 +157,7 @@ function SampleBody({
           예상 답안 {variant > 0 ? `· 다른 예시 ${variant}` : ""}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => speak(sample.answer, rate)}>
+          <Button variant="ghost" onClick={() => say(sample.answer)}>
             전체 듣기
           </Button>
           {variant < 5 && (
@@ -201,7 +224,7 @@ function SampleBody({
             문장 {idx + 1} / {sentences.length}
           </p>
           <p className="text-2xl font-bold leading-relaxed">{current}</p>
-          <Button variant="ghost" onClick={() => speak(current, rate)}>
+          <Button variant="ghost" onClick={() => say(current)}>
             이 문장 듣기
           </Button>
           <RecordPanel
@@ -210,12 +233,12 @@ function SampleBody({
             startLabel="따라 읽기"
             hideLiveText
             onDone={(r) => {
-              if (r.transcript && missedWords(current, r.transcript).length <= 1) {
+              if (r.transcript && missedWords(current, r.transcript, name).length <= 1) {
                 setDone((d) => new Set(d).add(idx));
               }
               logSession({ stage: 1, kind: "sample-sentence", summary: `예상 답안 한 문장 읽기: ${question}` });
             }}
-            renderExtra={(r) => <MissedFeedback target={current} said={r.transcript} />}
+            renderExtra={(r) => <MissedFeedback target={current} said={r.transcript} name={name} />}
           />
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
@@ -260,7 +283,7 @@ function SampleBody({
               })
             }
             renderExtra={(r) =>
-              mode === "whole" ? <MissedFeedback target={sample.answer} said={r.transcript} /> : null
+              mode === "whole" ? <MissedFeedback target={sample.answer} said={r.transcript} name={name} /> : null
             }
           />
           {mode === "hidden" && (
@@ -280,17 +303,19 @@ export function SamplePeek({
   question,
   rate,
   onUse,
+  name,
 }: {
   id: string;
   question: string;
   rate: number;
   onUse: (text: string) => void;
+  name?: string;
 }) {
   const [sample, setSample] = useState<SampleResult | null>(null);
   const [failed, setFailed] = useState(false);
   const load = () => {
     if (sample || failed) return;
-    fetchSample(id, question)
+    fetchSample(id, question, 0, name)
       .then(setSample)
       .catch(() => setFailed(true));
   };
@@ -305,7 +330,7 @@ export function SamplePeek({
             <p className="rounded-2xl bg-paper p-4 leading-relaxed">{sample.answer}</p>
             <p className="text-sm text-muted">예시 답안이에요. 가져온 뒤 내 경험과 숫자로 바꿔주세요.</p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" onClick={() => speak(sample.answer, rate)}>
+              <Button variant="ghost" onClick={() => speak(withName(sample.answer, name, true), rate)}>
                 들어보기
               </Button>
               <Button variant="soft" onClick={() => onUse(sample.answer)}>

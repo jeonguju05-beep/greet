@@ -209,7 +209,7 @@ export default function InterviewPage() {
       recorderRef.current = null; // 녹화가 안 돼도 검사는 계속
     }
 
-    const set = pickInterviewSet(s.job, Date.now());
+    const set = pickInterviewSet(s.job, Date.now(), s.profile?.questions ?? []);
     // 질문 음성을 미리 받아 질문 사이 대기를 없앤다
     set.forEach((q) => preloadSpeech(q.text, settingsRef.current.ttsRate));
     const collected: Answer[] = [];
