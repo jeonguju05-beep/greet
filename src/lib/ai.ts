@@ -7,7 +7,8 @@ export const MODEL_FAST = "anthropic/claude-haiku-5.5";
 
 /** 로컬은 AI_GATEWAY_API_KEY, Vercel 배포는 OIDC 토큰으로 인증 */
 export function aiAvailable(): boolean {
-  return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+  // Vercel 런타임에서는 OIDC 토큰이 환경 변수가 아니라 요청마다 전달되므로 VERCEL 여부로 판단
+  return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL);
 }
 
 /** PRD의 피드백 톤 가이드 */
